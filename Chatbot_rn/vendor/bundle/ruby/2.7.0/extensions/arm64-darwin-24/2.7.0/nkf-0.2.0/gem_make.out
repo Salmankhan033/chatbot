@@ -1,0 +1,17 @@
+current directory: /Users/salman/project/Chatbot/vendor/bundle/ruby/2.7.0/gems/nkf-0.2.0/ext/nkf
+/Users/salman/.rbenv/versions/2.7.7/bin/ruby -I /Users/salman/.rbenv/versions/2.7.7/lib/ruby/2.7.0 -r ./siteconf20251101-86213-tqtnsl.rb extconf.rb
+creating Makefile
+
+current directory: /Users/salman/project/Chatbot/vendor/bundle/ruby/2.7.0/gems/nkf-0.2.0/ext/nkf
+make "DESTDIR=" clean
+
+current directory: /Users/salman/project/Chatbot/vendor/bundle/ruby/2.7.0/gems/nkf-0.2.0/ext/nkf
+make "DESTDIR="
+compiling nkf.c
+linking shared-object nkf.bundle
+ld: warning: -multiply_defined is obsolete
+ld: warning: ignoring duplicate libraries: '-lruby.2.7'
+
+current directory: /Users/salman/project/Chatbot/vendor/bundle/ruby/2.7.0/gems/nkf-0.2.0/ext/nkf
+make "DESTDIR=" install
+/usr/bin/install -c -m 0755 nkf.bundle ./.gem.20251101-86213-1dzd32m
