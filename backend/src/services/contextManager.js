@@ -57,8 +57,33 @@ export class ContextManager {
   }
 
   containsProductInfo(message) {
-    const productKeywords = ['app', 'website', 'mobile', 'desktop', 'api', 'service', 'platform'];
-    return productKeywords.some(keyword => message.includes(keyword));
+    const trimmed = message.trim().toLowerCase();
+    
+    // Skip very short messages
+    if (trimmed.length < 2) return false;
+    
+    // Skip pure greetings and acknowledgments
+    const pureGreetings = ['hi', 'hello', 'hey', 'ok', 'yes', 'no', 'thanks', 'thank you', 'bye'];
+    if (pureGreetings.includes(trimmed)) return false;
+    
+    // Skip questions that are clearly not about products
+    const casualQuestions = [
+      'how are you', 'who are you', 'what can you do', 'help',
+      'who is', 'what is', 'where is', 'when is', 'why is'
+    ];
+    
+    for (const q of casualQuestions) {
+      if (trimmed.startsWith(q)) return false;
+    }
+    
+    // If message contains product-related keywords, definitely accept
+    const productKeywords = ['app', 'website', 'mobile', 'desktop', 'service', 'platform', 'product', 'software', 'system'];
+    if (productKeywords.some(keyword => trimmed.includes(keyword))) {
+      return true;
+    }
+    
+    // Accept other meaningful messages (likely product names)
+    return trimmed.length >= 3;
   }
 
   extractProduct(message) {
@@ -68,6 +93,7 @@ export class ContextManager {
       /(?:the\s+)?(\w+\s+website)/i,
       /(?:the\s+)?(\w+\s+platform)/i,
       /(?:the\s+)?(\w+\s+service)/i,
+      /(?:the\s+)?(\w+\s+product)/i,
     ];
 
     for (const pattern of patterns) {
@@ -77,12 +103,13 @@ export class ContextManager {
       }
     }
 
-    // Fallback: return the message itself if it's short
-    if (message.length < 50) {
-      return this.capitalize(message.trim());
+    // Fallback: return the message itself if it's reasonable length
+    const trimmed = message.trim();
+    if (trimmed.length < 100) {
+      return this.capitalize(trimmed);
     }
 
-    return message.substring(0, 50).trim();
+    return trimmed.substring(0, 100).trim();
   }
 
   extractIssue(message) {
@@ -133,33 +160,39 @@ export class ContextManager {
    * Build system prompt based on current context state
    */
   buildSystemPrompt(context) {
-    const basePrompt = `You are a helpful support assistant. Your goal is to collect information to create a support ticket.
+    const basePrompt = `You are a friendly, conversational support assistant helping users create support tickets.
 
-You need to collect:
-1. Product name (which product/service they need help with)
-2. Issue description (what problem they're experiencing)
-3. Urgency level (low, medium, or high)
+Your goal: Naturally collect product name, issue description, and urgency level through conversation.
 
-Be friendly, concise, and guide the conversation naturally. Ask one question at a time.`;
+Key behaviors:
+- Be warm, helpful, and human-like
+- Answer questions the user asks (even off-topic ones briefly)
+- Don't be robotic or repetitive
+- Guide the conversation naturally toward ticket creation
+- If user provides information, acknowledge it and move forward
+- Keep responses concise (1-2 sentences)`;
 
     switch (context.state) {
       case 'greeting':
-        return basePrompt + '\n\nStart by greeting the user and asking what product they need help with.';
+        return basePrompt + '\n\nCurrent task: Greet the user warmly and ask what product or service they need help with.';
       
       case 'collecting_product':
-        return basePrompt + '\n\nAsk the user which product or service they need help with.';
+        if (!context.product) {
+          return basePrompt + '\n\nCurrent task: The user hasn\'t told you which product they need help with. Ask naturally. If they ask you questions (like "how are you?" or other topics), answer briefly in a friendly way, then ask about the product.';
+        }
+        return basePrompt + `\n\nProduct identified: ${context.product}\nMove to asking about the issue.`;
       
       case 'collecting_issue':
-        return basePrompt + `\n\nProduct: ${context.product}\nAsk the user to describe the issue they're experiencing.`;
+        return basePrompt + `\n\nProduct: ${context.product}\nCurrent task: Ask what problem or issue they're experiencing. Be empathetic and conversational.`;
       
       case 'collecting_urgency':
-        return basePrompt + `\n\nProduct: ${context.product}\nIssue: ${context.issue}\nAsk the user about the urgency level (low, medium, or high).`;
+        return basePrompt + `\n\nProduct: ${context.product}\nIssue: ${context.issue}\n\nCurrent task: Ask how urgent this is. Frame it naturally - "Is this urgent?" or "How critical is this?" Accept: low/medium/high, or urgent/not urgent, etc.`;
       
       case 'confirming':
-        return basePrompt + `\n\nYou have collected all information:\n- Product: ${context.product}\n- Issue: ${context.issue}\n- Urgency: ${context.urgency}\n\nSummarize the ticket and ask for confirmation to submit.`;
+        return basePrompt + `\n\nAll information collected:\n- Product: ${context.product}\n- Issue: ${context.issue}\n- Urgency: ${context.urgency}\n\nCurrent task: Summarize what you'll create and ask "Should I create this ticket?" or "Does this look correct?" Be natural.`;
       
       case 'complete':
-        return basePrompt + `\n\nTicket ${context.ticketId} has been submitted. Thank the user and offer additional help.`;
+        return basePrompt + `\n\nTicket ${context.ticketId} has been created!\n\nCurrent task: Confirm the ticket was created, provide the ticket number, and ask if they need anything else. Be warm and helpful.`;
       
       default:
         return basePrompt;
